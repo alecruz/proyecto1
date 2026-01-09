@@ -1,16 +1,37 @@
-const Database = require('better-sqlite3');
+// db.js (versión PostgreSQL)
 
-// Crea (o abre) el archivo de base de datos
-const db = new Database('database.sqlite');
+const { Pool } = require('pg');
+require('dotenv').config();
+
+const connectionString = process.env.DATABASE_URL;
+
+// En Railway suele hacer falta SSL (según la config):
+const pool = new Pool({
+  connectionString,
+  ssl: {
+    rejectUnauthorized: false
+  }
+});
 
 // Creamos la tabla de usuarios si no existe
-db.exec(`
-  CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    email TEXT UNIQUE NOT NULL,
-    password_hash TEXT NOT NULL,
-    created_at TEXT NOT NULL
-  );
-`);
+async function initDb() {
+  const query = `
+    CREATE TABLE IF NOT EXISTS users (
+      id SERIAL PRIMARY KEY,
+      email TEXT UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL
+    );
+  `;
 
-module.exports = db;
+  await pool.query(query);
+}
+
+// Llamamos a initDb al iniciar
+initDb()
+  .then(() => console.log('Tabla users verificada/creada'))
+  .catch(err => console.error('Error inicializando la BD', err));
+
+module.exports = {
+  pool
+};
